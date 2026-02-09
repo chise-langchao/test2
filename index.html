@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>10分钟倒计时</title>
+    <style>
+      :root {
+        --bg-green: #1f8a4c;
+        --bg-yellow: #c9a400;
+        --bg-red: #c0392b;
+        --fg: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--fg);
+        background: var(--bg-green);
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        transition: background 300ms ease;
+      }
+
+      body.flash {
+        animation: flash-bg 1s steps(2, end) infinite;
+      }
+
+      @keyframes flash-bg {
+        0%,
+        50% {
+          background: var(--bg-red);
+        }
+        50.01%,
+        100% {
+          background: #6b0f08;
+        }
+      }
+
+      .panel {
+        text-align: center;
+        padding: 32px 40px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-radius: 18px;
+        background: rgba(0, 0, 0, 0.2);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        width: min(90vw, 520px);
+      }
+
+      .title {
+        font-size: 20px;
+        letter-spacing: 2px;
+        margin-bottom: 14px;
+        opacity: 0.9;
+      }
+
+      .time {
+        font-size: 72px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin: 12px 0 24px;
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      button {
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        color: var(--fg);
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: transform 120ms ease, background 120ms ease;
+        min-width: 110px;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .status {
+        margin-top: 16px;
+        font-size: 14px;
+        opacity: 0.85;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="panel" aria-live="polite">
+      <div class="title">10分钟倒计时</div>
+      <div class="time" id="time">10:00</div>
+      <div class="controls">
+        <button id="toggle">暂停</button>
+        <button id="reset">重置</button>
+      </div>
+      <div class="status" id="status">进行中</div>
+    </main>
+
+    <script>
+      const TOTAL_SECONDS = 10 * 60;
+      const timeEl = document.getElementById("time");
+      const toggleBtn = document.getElementById("toggle");
+      const resetBtn = document.getElementById("reset");
+      const statusEl = document.getElementById("status");
+
+      let remaining = TOTAL_SECONDS;
+      let timerId = null;
+      let isPaused = false;
+
+      function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function updateBackground() {
+        document.body.classList.remove("flash");
+        if (remaining <= 60) {
+          document.body.classList.add("flash");
+        } else if (remaining <= 5 * 60) {
+          document.body.style.background = "var(--bg-yellow)";
+        } else {
+          document.body.style.background = "var(--bg-green)";
+        }
+      }
+
+      function updateDisplay() {
+        timeEl.textContent = formatTime(remaining);
+        updateBackground();
+      }
+
+      function tick() {
+        if (remaining <= 0) {
+          clearInterval(timerId);
+          timerId = null;
+          statusEl.textContent = "已结束";
+          toggleBtn.textContent = "开始";
+          isPaused = true;
+          updateDisplay();
+          return;
+        }
+        remaining -= 1;
+        updateDisplay();
+      }
+
+      function startTimer() {
+        if (timerId) return;
+        timerId = setInterval(tick, 1000);
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        if (!isPaused && timerId) {
+          clearInterval(timerId);
+          timerId = null;
+          isPaused = true;
+          toggleBtn.textContent = "继续";
+          statusEl.textContent = "已暂停";
+          return;
+        }
+
+        if (remaining <= 0) {
+          remaining = TOTAL_SECONDS;
+        }
+
+        isPaused = false;
+        toggleBtn.textContent = "暂停";
+        statusEl.textContent = "进行中";
+        startTimer();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        clearInterval(timerId);
+        timerId = null;
+        remaining = TOTAL_SECONDS;
+        isPaused = false;
+        toggleBtn.textContent = "暂停";
+        statusEl.textContent = "进行中";
+        updateDisplay();
+        startTimer();
+      });
+
+      updateDisplay();
+      startTimer();
+    </script>
+  </body>
+</html>
